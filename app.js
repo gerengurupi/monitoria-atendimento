@@ -52,7 +52,8 @@
     // Filtros da coordenação
     filterCourse: 'Todos',
     filterYear: 'Todos',
-    viewMode: 'grid', // 'grid' | 'cards'
+    viewMode: 'grid', // 'grid' | 'cards' | 'turmas'
+    showEmptyTurmas: false,
     manageSearch: '',
     // Envio pendente via URL (?envio=...)
     pendingUrlEntry: null,
@@ -563,58 +564,20 @@
       conflictAlert.classList.add('hidden');
     }
 
-    renderPosterBody(filtered);
+    const isTurmasMode = state.viewMode === 'turmas';
+    $('#single-poster-frame').classList.toggle('hidden', isTurmasMode);
+    $('#turmas-posters-frame').classList.toggle('hidden', !isTurmasMode);
+    $('#toggle-empty-turmas-wrap').classList.toggle('hidden', !isTurmasMode);
+
+    if (isTurmasMode) {
+      renderTurmasPosters();
+    } else {
+      renderPosterBody(filtered);
+    }
     renderManageTable();
   }
 
-  function createEventCardHTML(entry, session) {
-    const theme = getThemeClass(entry.courses);
-    const courseLabel =
-      entry.courses.length === COURSES.length
-        ? 'Todos os cursos'
-        : entry.courses.join(' • ');
-    const yearLabel = formatYears(entry.years);
-
-    return `
-      <div class="event-card ${theme}">
-        <div class="event-top">
-          <span class="event-subject">${escapeHtml(entry.subject)}</span>
-          <span class="event-time-tag">${session.start}–${session.end}</span>
-        </div>
-        <div class="event-prof">${escapeHtml(entry.professor)}</div>
-        <div class="event-meta">
-          <span class="event-tag">${escapeHtml(yearLabel)}</span>
-          <span class="event-tag">${escapeHtml(courseLabel)}</span>
-          <span class="event-tag">📍 ${escapeHtml(entry.room)}</span>
-          <span class="event-tag">${escapeHtml(entry.type)}</span>
-        </div>
-        ${entry.notes ? `<div class="event-note">${escapeHtml(entry.notes)}</div>` : ''}
-      </div>
-    `;
-  }
-
-  function renderPosterBody(entries) {
-    const body = $('#poster-body');
-
-    if (entries.length === 0) {
-      body.innerHTML = `
-        <div class="empty-poster">
-          <h3>Nenhum horário encontrado para este filtro</h3>
-          <p>Cadastre horários na aba <strong>"Sou Professor"</strong>, importe envios ou clique em <strong>"Carregar Exemplo"</strong> acima para visualizar o modelo completo.</p>
-        </div>
-      `;
-      return;
-    }
-
-    if (state.viewMode === 'cards') {
-      renderDayCardsPoster(body, entries);
-    } else {
-      renderWeeklyGridPoster(body, entries);
-    }
-  }
-
-  function renderWeeklyGridPoster(container, entries) {
-    // Mapeia sessões agrupadas por (day, startSlot)
+  function buildWeeklyGridHTML(entries, forcedTheme = null) {
     const cellMap = new Map();
     entries.forEach((entry) => {
       const sessions = groupSlotsToSessions(entry.slots || []);
@@ -647,7 +610,7 @@
           html += `<td></td>`;
         } else {
           const cards = items
-            .map(({ entry, session }) => createEventCardHTML(entry, session))
+            .map(({ entry, session }) => createEventCardHTML(entry, session, forcedTheme))
             .join('');
           html += `<td><div class="poster-cell-stack">${cards}</div></td>`;
         }
@@ -657,7 +620,139 @@
     });
 
     html += `</tbody></table></div>`;
-    container.innerHTML = html;
+    return html;
+  }
+
+  function renderTurmasPosters() {
+    const container = $('#turmas-posters-container');
+    const coursesToShow = state.filterCourse === 'Todos' ? COURSES : [state.filterCourse];
+    const yearsToShow = state.filterYear === 'Todos' ? YEARS : [state.filterYear];
+    const dateStr = `Atualizado em ${new Date().toLocaleDateString('pt-BR')}`;
+
+    const turmas = [];
+    coursesToShow.forEach((course) => {
+      yearsToShow.forEach((year) => {
+        const entries = state.entries.filter(
+          (e) => (e.courses || []).includes(course) && (e.years || []).includes(year)
+        );
+        if (entries.length > 0 || state.showEmptyTurmas) {
+          turmas.push({ course, year, entries });
+        }
+      });
+    });
+
+    if (turmas.length === 0) {
+      container.innerHTML = `
+        <div class="poster">
+          <div class="empty-poster">
+            <h3>Nenhum quadro de turma disponível ainda</h3>
+            <p>Cadastre horários, clique em <strong>"Carregar Exemplo"</strong> ou marque <strong>"Mostrar turmas vazias"</strong> acima para visualizar os 12 quadros.</p>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = turmas
+      .map((t, idx) => {
+        const posterId = `turma-poster-${idx}`;
+        const turmaTitle = `${t.year} — ${t.course}`;
+        const slug = `${t.year}-${t.course}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-');
+        const bodyHtml =
+          t.entries.length === 0
+            ? `<div class="empty-poster" style="padding:28px 16px;"><p>Nenhum horário de monitoria ou atendimento cadastrado para <strong>${escapeHtml(turmaTitle)}</strong>.</p></div>`
+            : buildWeeklyGridHTML(t.entries, courseToTheme(t.course));
+
+        return `
+          <div class="turma-poster-wrapper">
+            <div class="turma-poster-bar no-print">
+              <span class="turma-poster-label">Quadro de Aviso: ${escapeHtml(turmaTitle)} (${t.entries.length} professor(es))</span>
+              <button type="button" class="btn btn-success btn-sm" data-export-turma-id="${posterId}" data-export-turma-slug="${slug}">
+                Baixar PNG — ${escapeHtml(turmaTitle)}
+              </button>
+            </div>
+            <article id="${posterId}" class="poster">
+              <header class="poster-header">
+                <div class="poster-header-top">
+                  <div>
+                    <p class="poster-school">${escapeHtml(state.meta.school)}</p>
+                    <h2 class="poster-title">${escapeHtml(state.meta.title)}</h2>
+                    <p class="poster-period">${escapeHtml(state.meta.period)}</p>
+                  </div>
+                  <div class="turma-highlight-tag">
+                    ${escapeHtml(turmaTitle.toUpperCase())}
+                  </div>
+                </div>
+              </header>
+              <div class="poster-body">
+                ${bodyHtml}
+              </div>
+              <footer class="poster-footer">
+                <span>${escapeHtml(state.meta.footer)}</span>
+                <span class="poster-generated-at">${dateStr}</span>
+              </footer>
+            </article>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function createEventCardHTML(entry, session, forcedTheme = null) {
+    const theme = forcedTheme || getThemeClass(entry.courses);
+    const courseLabel =
+      entry.courses.length === COURSES.length
+        ? 'Todos os cursos'
+        : entry.courses.join(' • ');
+    const yearLabel = formatYears(entry.years);
+
+    const turmaTags = forcedTheme
+      ? ''
+      : `<span class="event-tag">${escapeHtml(yearLabel)}</span><span class="event-tag">${escapeHtml(courseLabel)}</span>`;
+
+    return `
+      <div class="event-card ${theme}">
+        <div class="event-top">
+          <span class="event-subject">${escapeHtml(entry.subject)}</span>
+          <span class="event-time-tag">${session.start}–${session.end}</span>
+        </div>
+        <div class="event-prof">${escapeHtml(entry.professor)}</div>
+        <div class="event-meta">
+          ${turmaTags}
+          <span class="event-tag">📍 ${escapeHtml(entry.room)}</span>
+          <span class="event-tag">${escapeHtml(entry.type)}</span>
+        </div>
+        ${entry.notes ? `<div class="event-note">${escapeHtml(entry.notes)}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function renderPosterBody(entries) {
+    const body = $('#poster-body');
+
+    if (entries.length === 0) {
+      body.innerHTML = `
+        <div class="empty-poster">
+          <h3>Nenhum horário encontrado para este filtro</h3>
+          <p>Cadastre horários na aba <strong>"Sou Professor"</strong>, importe envios ou clique em <strong>"Carregar Exemplo"</strong> acima para visualizar o modelo completo.</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.viewMode === 'cards') {
+      renderDayCardsPoster(body, entries);
+    } else {
+      renderWeeklyGridPoster(body, entries);
+    }
+  }
+
+  function renderWeeklyGridPoster(container, entries) {
+    container.innerHTML = buildWeeklyGridHTML(entries);
   }
 
   function renderDayCardsPoster(container, entries) {
@@ -834,20 +929,20 @@
     }
   }
 
-  async function exportPosterAsPNG() {
+  async function exportElementAsPNG(el, filename, triggerBtn = null) {
     if (typeof window.html2canvas !== 'function') {
       showToast('Aguarde o carregamento da biblioteca de imagem ou use "Gerar PDF".');
       return;
     }
 
-    const poster = $('#schedule-poster');
-    const btn = $('#btn-export-png');
-    const originalText = btn.innerHTML;
-    btn.disabled = true;
-    btn.textContent = 'Gerando imagem...';
+    const originalText = triggerBtn ? triggerBtn.innerHTML : '';
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = 'Gerando imagem...';
+    }
 
     try {
-      const canvas = await window.html2canvas(poster, {
+      const canvas = await window.html2canvas(el, {
         scale: 2,
         backgroundColor: '#ffffff',
         useCORS: true,
@@ -855,8 +950,7 @@
       });
 
       const link = document.createElement('a');
-      const scopeSlug = state.filterCourse === 'Todos' ? 'todos-cursos' : state.filterCourse.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      link.download = `horario-monitoria-${scopeSlug}.png`;
+      link.download = filename;
       link.href = canvas.toDataURL('image/png');
       link.click();
       showToast('Imagem PNG baixada em alta resolução!');
@@ -864,9 +958,44 @@
       console.error(err);
       showToast('Não foi possível gerar a imagem. Use "Gerar PDF / Imprimir".');
     } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.innerHTML = originalText;
+      }
+    }
+  }
+
+  async function exportPosterAsPNG() {
+    const btn = $('#btn-export-png');
+    if (state.viewMode === 'turmas') {
+      const posters = $$('#turmas-posters-container .poster[id^="turma-poster-"]');
+      if (posters.length === 0) {
+        showToast('Nenhum quadro de turma para exportar.');
+        return;
+      }
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      for (let i = 0; i < posters.length; i++) {
+        btn.textContent = `Gerando ${i + 1}/${posters.length}...`;
+        const slugBtn = document.querySelector(`[data-export-turma-id="${posters[i].id}"]`);
+        const slug = slugBtn ? slugBtn.dataset.exportTurmaSlug : `turma-${i + 1}`;
+        await exportElementAsPNG(posters[i], `quadro-monitoria-${slug}.png`);
+        await new Promise((r) => setTimeout(r, 250));
+      }
       btn.disabled = false;
       btn.innerHTML = originalText;
+      showToast(`${posters.length} imagens PNG baixadas (uma por turma)!`);
+      return;
     }
+
+    const scopeSlug =
+      state.filterCourse === 'Todos'
+        ? 'todos-cursos'
+        : state.filterCourse
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+    await exportElementAsPNG($('#schedule-poster'), `horario-monitoria-${scopeSlug}.png`, btn);
   }
 
   function exportCSV() {
@@ -1151,6 +1280,20 @@
         $$('#view-mode-pills .pill').forEach((p) => p.classList.toggle('active', p === pill));
         renderCoordinatorView();
       });
+    });
+
+    $('#toggle-empty-turmas').addEventListener('change', (e) => {
+      state.showEmptyTurmas = e.target.checked;
+      renderCoordinatorView();
+    });
+
+    $('#turmas-posters-container').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-export-turma-id]');
+      if (!btn) return;
+      const el = document.getElementById(btn.dataset.exportTurmaId);
+      if (el) {
+        exportElementAsPNG(el, `quadro-monitoria-${btn.dataset.exportTurmaSlug}.png`, btn);
+      }
     });
 
     // Busca na tabela de gerenciamento

@@ -13,12 +13,14 @@
   --text-secondary: #475569;
   --text-muted: #64748b;
 
-  --primary: #1e40af;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eff6ff;
-  --success: #047857;
-  --success-hover: #065f46;
-  --danger: #dc2626;
+  --primary: #1b6b29;
+  --primary-hover: #14532d;
+  --primary-bright: #2f9e41;
+  --primary-soft: #ecfdf3;
+  --primary-border: #bbf7d0;
+  --success: #2f9e41;
+  --success-hover: #248033;
+  --danger: #cd191e;
   --warning-bg: #fffbeb;
   --warning-border: #fcd34d;
   --warning-text: #92400e;
@@ -118,7 +120,7 @@ h1, h2, h3, .brand-title, .poster-title {
   width: 42px;
   height: 42px;
   border-radius: 11px;
-  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  background: linear-gradient(135deg, #14532d, #2f9e41);
   color: #fff;
   display: flex;
   align-items: center;
@@ -191,8 +193,8 @@ h1, h2, h3, .brand-title, .poster-title {
    BANNER IMPORTAÇÃO VIA LINK
    ========================================================================== */
 .import-banner {
-  background: #eff6ff;
-  border-bottom: 1px solid #bfdbfe;
+  background: #ecfdf3;
+  border-bottom: 1px solid #bbf7d0;
   padding: 12px 0;
 }
 
@@ -208,7 +210,7 @@ h1, h2, h3, .brand-title, .poster-title {
   display: flex;
   flex-direction: column;
   font-size: 0.9rem;
-  color: #1e3a8a;
+  color: #14532d;
 }
 
 .import-banner-actions {
@@ -478,8 +480,8 @@ h1, h2, h3, .brand-title, .poster-title {
 .field textarea:focus,
 .search-input:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  border-color: var(--primary-bright);
+  box-shadow: 0 0 0 3px rgba(47, 158, 65, 0.18);
 }
 
 .field-group {
@@ -640,15 +642,15 @@ h1, h2, h3, .brand-title, .poster-title {
 }
 
 .slot-cell:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
+  background: #ecfdf3;
+  border-color: #86efac;
 }
 
 .slot-cell.selected {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  border: 1px solid #1e40af;
+  background: linear-gradient(135deg, #2f9e41, #1b6b29);
+  border: 1px solid #14532d;
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 2px 6px rgba(47, 158, 65, 0.3);
 }
 
 .selection-summary {
@@ -876,7 +878,7 @@ h1, h2, h3, .brand-title, .poster-title {
 }
 
 .poster-header {
-  background: linear-gradient(125deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+  background: linear-gradient(125deg, #0d3b18 0%, #1b6b29 55%, #2f9e41 100%);
   color: #ffffff;
   padding: 24px 28px 18px;
 }
@@ -895,7 +897,7 @@ h1, h2, h3, .brand-title, .poster-title {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #bfdbfe;
+  color: #bbf7d0;
 }
 
 .poster-title {
@@ -909,7 +911,7 @@ h1, h2, h3, .brand-title, .poster-title {
 .poster-period {
   margin: 6px 0 0;
   font-size: 0.9rem;
-  color: #dbeafe;
+  color: #dcfce7;
 }
 
 .poster-scope-badge {
@@ -1125,7 +1127,7 @@ h1, h2, h3, .brand-title, .poster-title {
 }
 
 .day-column-header {
-  background: #1e293b;
+  background: #14532d;
   color: #ffffff;
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.86rem;
@@ -1134,6 +1136,59 @@ h1, h2, h3, .brand-title, .poster-title {
   letter-spacing: 0.04em;
   padding: 10px 12px;
   text-align: center;
+}
+
+/* Quadros de Aviso Individuais por Turma */
+.turma-posters-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.turma-poster-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.turma-poster-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+
+.turma-poster-label {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #14532d;
+}
+
+.turma-highlight-tag {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.turma-empty-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
 }
 
 .day-column-body {
@@ -1479,5 +1534,19 @@ h1, h2, h3, .brand-title, .poster-title {
   .poster-footer {
     padding: 8px 14px !important;
     font-size: 0.72rem !important;
+  }
+
+  .turma-posters-stack {
+    gap: 0 !important;
+  }
+
+  .turma-poster-wrapper {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .turma-poster-wrapper:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }

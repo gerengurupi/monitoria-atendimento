@@ -314,7 +314,12 @@
                 <div class="filter-pills" id="view-mode-pills">
                   <button type="button" class="pill active" data-view-mode="grid">Grade Semanal</button>
                   <button type="button" class="pill" data-view-mode="cards">Lista por Dia</button>
+                  <button type="button" class="pill" data-view-mode="turmas">Quadro por Turma</button>
                 </div>
+                <label class="turma-empty-toggle hidden" id="toggle-empty-turmas-wrap">
+                  <input type="checkbox" id="toggle-empty-turmas" />
+                  Mostrar turmas vazias
+                </label>
               </div>
             </div>
 
@@ -339,7 +344,7 @@
       <!-- =========================================================
            QUADRO OFICIAL DE DIVULGAÇÃO (Área impressa e exportada em PNG)
            ========================================================= -->
-      <div class="poster-frame">
+      <div class="poster-frame" id="single-poster-frame">
         <article id="schedule-poster" class="poster">
           <header class="poster-header">
             <div class="poster-header-top">
@@ -372,6 +377,11 @@
             <span class="poster-generated-at" id="poster-date-display"></span>
           </footer>
         </article>
+      </div>
+
+      <!-- Quadros Individuais por Turma (1 página / 1 cartaz por turma) -->
+      <div class="poster-frame hidden" id="turmas-posters-frame">
+        <div id="turmas-posters-container" class="turma-posters-stack"></div>
       </div>
 
       <!-- Lista de Cadastros para Gerenciamento (oculta na impressão) -->
