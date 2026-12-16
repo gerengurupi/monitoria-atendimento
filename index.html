@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoria &amp; Atendimento — Cursos Técnicos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- html2canvas para exportar o quadro como imagem PNG em alta resolução -->
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <!-- Barra de Navegação Superior (oculta na impressão) -->
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">Monitoria &amp; Atendimento</span>
+          <span class="brand-sub">Cursos Técnicos • Seg a Sex • 13:30 às 18:00</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Navegação principal">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="professor" id="tab-btn-professor">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          Sou Professor
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="coordenador" id="tab-btn-coordenador">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          Coordenação &amp; Divulgação
+          <span class="badge-count" id="nav-entry-count">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Banner de Importação Automática via Link -->
+  <div id="import-banner" class="import-banner no-print hidden">
+    <div class="container import-banner-inner">
+      <div class="import-banner-text">
+        <strong>Novo horário recebido por link!</strong>
+        <span id="import-banner-summary"></span>
+      </div>
+      <div class="import-banner-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-url-import">Adicionar ao Quadro</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-url-import">Ignorar</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container main-content">
+    <!-- =========================================================
+         ABA 1: ÁREA DO PROFESSOR
+         ========================================================= -->
+    <section id="view-professor" class="tab-panel active no-print" role="tabpanel" aria-labelledby="tab-btn-professor">
+      <div class="page-intro">
+        <div>
+          <h1>Cadastro de Horário de Monitoria / Atendimento</h1>
+          <p>Preencha seus dados, selecione as turmas atendidas e clique (ou arraste) nos horários livres de segunda a sexta, das 13:30 às 18:00.</p>
+        </div>
+        <div id="editing-indicator" class="editing-pill hidden">
+          <span>Editando cadastro existente</span>
+          <button type="button" class="link-btn" id="btn-cancel-edit">Cancelar edição</button>
+        </div>
+      </div>
+
+      <form id="teacher-form" class="teacher-layout" novalidate>
+        <!-- Coluna Esquerda: Dados e Turmas -->
+        <div class="card form-card">
+          <div class="card-header">
+            <span class="step-badge">1</span>
+            <div>
+              <h2>Seus Dados e Turmas</h2>
+              <p>Informações que aparecerão no quadro oficial de divulgação</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="prof-name">Nome do(a) Professor(a) <span class="req">*</span></label>
+              <input type="text" id="prof-name" placeholder="Ex: Prof. Carlos Eduardo Silva" required />
+            </div>
+
+            <div class="field">
+              <label for="prof-subject">Disciplina / Componente <span class="req">*</span></label>
+              <input type="text" id="prof-subject" placeholder="Ex: Matemática, Contabilidade, Solos..." required />
+            </div>
+
+            <div class="field">
+              <label for="prof-room">Sala / Local de Atendimento <span class="req">*</span></label>
+              <input type="text" id="prof-room" placeholder="Ex: Sala 04, Lab. Informática, Biblioteca" required />
+            </div>
+
+            <div class="field">
+              <label for="prof-type">Modalidade</label>
+              <select id="prof-type">
+                <option value="Monitoria">Monitoria</option>
+                <option value="Atendimento">Atendimento ao Aluno</option>
+                <option value="Plantão">Plantão de Dúvidas</option>
+                <option value="Monitoria e Atendimento">Monitoria e Atendimento</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Seleção de Cursos Técnicos -->
+          <div class="field-group">
+            <div class="field-group-header">
+              <label>Cursos Técnicos Atendidos <span class="req">*</span></label>
+              <button type="button" class="link-btn" id="btn-toggle-all-courses">Marcar todos</button>
+            </div>
+            <div class="chip-grid" id="courses-chips">
+              <button type="button" class="chip chip-adm" data-course="Administração">
+                <span class="dot"></span> Administração
+              </button>
+              <button type="button" class="chip chip-agro" data-course="Agropecuária">
+                <span class="dot"></span> Agropecuária
+              </button>
+              <button type="button" class="chip chip-edif" data-course="Edificações">
+                <span class="dot"></span> Edificações
+              </button>
+              <button type="button" class="chip chip-teatro" data-course="Teatro">
+                <span class="dot"></span> Teatro
+              </button>
+            </div>
+          </div>
+
+          <!-- Seleção de Anos -->
+          <div class="field-group">
+            <div class="field-group-header">
+              <label>Anos / Séries <span class="req">*</span></label>
+              <button type="button" class="link-btn" id="btn-toggle-all-years">Marcar todos</button>
+            </div>
+            <div class="chip-grid years-grid" id="years-chips">
+              <button type="button" class="chip chip-year" data-year="1º Ano">1º Ano</button>
+              <button type="button" class="chip chip-year" data-year="2º Ano">2º Ano</button>
+              <button type="button" class="chip chip-year" data-year="3º Ano">3º Ano</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="prof-notes">Observação opcional (ex: agendamento prévio, trazer calculadora)</label>
+            <input type="text" id="prof-notes" placeholder="Opcional — aparece de forma discreta no quadro" maxlength="90" />
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Grade Clicável -->
+        <div class="card grid-card">
+          <div class="card-header">
+            <span class="step-badge">2</span>
+            <div class="card-header-flex">
+              <div>
+                <h2>Selecione seus Horários</h2>
+                <p>Clique ou arraste sobre os blocos de 30 min (13:30 às 18:00)</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-grid">Limpar grade</button>
+            </div>
+          </div>
+
+          <div class="slot-grid-wrapper">
+            <table class="slot-picker" id="slot-picker" aria-label="Grade de seleção de horários">
+              <thead>
+                <tr>
+                  <th class="time-col">Horário</th>
+                  <th>Seg</th>
+                  <th>Ter</th>
+                  <th>Qua</th>
+                  <th>Qui</th>
+                  <th>Sex</th>
+                </tr>
+              </thead>
+              <tbody id="slot-picker-body">
+                <!-- Preenchido via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Resumo ao vivo dos blocos escolhidos -->
+          <div class="selection-summary">
+            <div class="summary-header">
+              <span class="summary-title">Resumo selecionado:</span>
+              <span class="summary-hours" id="selected-hours-badge">0h selecionadas</span>
+            </div>
+            <div class="summary-pills" id="selected-summary-pills">
+              <span class="muted-text">Nenhum horário marcado ainda. Clique na grade acima.</span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg" id="btn-submit-teacher">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span id="btn-submit-label">Salvar e Enviar para Coordenação</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- =========================================================
+         ABA 2: PAINEL DA COORDENAÇÃO & DIVULGAÇÃO
+         ========================================================= -->
+    <section id="view-coordenador" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-coordenador">
+      <!-- Controles da Coordenação (ocultos na impressão) -->
+      <div class="coord-controls no-print">
+        <div class="page-intro">
+          <div>
+            <h1>Painel da Coordenação &amp; Geração do Horário</h1>
+            <p>Consolide os envios dos professores, filtre por curso ou ano e gere o arquivo pronto para impressão ou divulgação digital.</p>
+          </div>
+          <div class="top-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-open-import-modal">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Importar Envio
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-load-demo">Carregar Exemplo</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-export-json">Backup JSON</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-clear-all">Limpar Tudo</button>
+          </div>
+        </div>
+
+        <!-- Métricas rápidas -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <span class="stat-label">Professores</span>
+            <strong class="stat-value" id="stat-teachers">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Blocos / Sessões</span>
+            <strong class="stat-value" id="stat-sessions">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Carga Semanal</span>
+            <strong class="stat-value" id="stat-hours">0h</strong>
+          </div>
+          <div class="stat-card" id="stat-conflict-card">
+            <span class="stat-label">Conflitos de Sala</span>
+            <strong class="stat-value" id="stat-conflicts">0</strong>
+          </div>
+        </div>
+
+        <!-- Alerta de conflito de sala (quando houver) -->
+        <div id="conflict-alert" class="alert-warning hidden">
+          <div class="alert-icon">⚠️</div>
+          <div>
+            <strong>Atenção: conflito de sala detectado!</strong>
+            <ul id="conflict-list"></ul>
+          </div>
+        </div>
+
+        <!-- Barra de Personalização do Documento + Exportação -->
+        <div class="card toolbar-card">
+          <div class="toolbar-section">
+            <h3 class="toolbar-title">Personalizar Cabeçalho do Arquivo de Divulgação</h3>
+            <div class="meta-inputs">
+              <div class="field">
+                <label for="meta-school">Instituição / Escola</label>
+                <input type="text" id="meta-school" value="IFTO — Campus Gurupi • Cursos Técnicos Integrados" />
+              </div>
+              <div class="field">
+                <label for="meta-title">Título do Quadro</label>
+                <input type="text" id="meta-title" value="Horário de Monitoria e Atendimento ao Estudante" />
+              </div>
+              <div class="field">
+                <label for="meta-period">Período / Semestre</label>
+                <input type="text" id="meta-period" value="1º Semestre • 2026 | Contraturno (13:30 às 18:00)" />
+              </div>
+              <div class="field">
+                <label for="meta-footer">Nota de Rodapé</label>
+                <input type="text" id="meta-footer" value="Atendimento presencial gratuito para alunos do 1º, 2º e 3º ano. Traga suas dúvidas e materiais!" />
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="toolbar-bottom">
+            <div class="filters-area">
+              <div class="filter-group">
+                <span class="filter-label">Curso:</span>
+                <div class="filter-pills" id="filter-course-pills">
+                  <button type="button" class="pill active" data-filter-course="Todos">Todos</button>
+                  <button type="button" class="pill pill-adm" data-filter-course="Administração">Administração</button>
+                  <button type="button" class="pill pill-agro" data-filter-course="Agropecuária">Agropecuária</button>
+                  <button type="button" class="pill pill-edif" data-filter-course="Edificações">Edificações</button>
+                  <button type="button" class="pill pill-teatro" data-filter-course="Teatro">Teatro</button>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <span class="filter-label">Ano:</span>
+                <div class="filter-pills" id="filter-year-pills">
+                  <button type="button" class="pill active" data-filter-year="Todos">Todos</button>
+                  <button type="button" class="pill" data-filter-year="1º Ano">1º Ano</button>
+                  <button type="button" class="pill" data-filter-year="2º Ano">2º Ano</button>
+                  <button type="button" class="pill" data-filter-year="3º Ano">3º Ano</button>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <span class="filter-label">Visualização:</span>
+                <div class="filter-pills" id="view-mode-pills">
+                  <button type="button" class="pill active" data-view-mode="grid">Grade Semanal</button>
+                  <button type="button" class="pill" data-view-mode="cards">Lista por Dia</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="export-actions">
+              <button type="button" class="btn btn-primary" id="btn-print-pdf">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                Gerar PDF / Imprimir
+              </button>
+              <button type="button" class="btn btn-success" id="btn-export-png">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                Baixar Imagem PNG
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-export-csv">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                Planilha CSV
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================================================
+           QUADRO OFICIAL DE DIVULGAÇÃO (Área impressa e exportada em PNG)
+           ========================================================= -->
+      <div class="poster-frame">
+        <article id="schedule-poster" class="poster">
+          <header class="poster-header">
+            <div class="poster-header-top">
+              <div>
+                <p class="poster-school" id="poster-school-display">IFTO — Campus Gurupi • Cursos Técnicos Integrados</p>
+                <h2 class="poster-title" id="poster-title-display">Horário de Monitoria e Atendimento ao Estudante</h2>
+                <p class="poster-period" id="poster-period-display">1º Semestre • 2026 | Contraturno (13:30 às 18:00)</p>
+              </div>
+              <div class="poster-scope-badge" id="poster-scope-badge">
+                Todos os Cursos • 1º, 2º e 3º Ano
+              </div>
+            </div>
+
+            <div class="poster-legend">
+              <span class="legend-item"><span class="legend-dot dot-adm"></span> Administração</span>
+              <span class="legend-item"><span class="legend-dot dot-agro"></span> Agropecuária</span>
+              <span class="legend-item"><span class="legend-dot dot-edif"></span> Edificações</span>
+              <span class="legend-item"><span class="legend-dot dot-teatro"></span> Teatro</span>
+              <span class="legend-item"><span class="legend-dot dot-multi"></span> Múltiplos Cursos</span>
+            </div>
+          </header>
+
+          <!-- Conteúdo dinâmico do quadro (Grade Semanal ou Cartões por Dia) -->
+          <div id="poster-body" class="poster-body">
+            <!-- Renderizado via JS -->
+          </div>
+
+          <footer class="poster-footer">
+            <span id="poster-footer-display">Atendimento presencial gratuito para alunos do 1º, 2º e 3º ano. Traga suas dúvidas e materiais!</span>
+            <span class="poster-generated-at" id="poster-date-display"></span>
+          </footer>
+        </article>
+      </div>
+
+      <!-- Lista de Cadastros para Gerenciamento (oculta na impressão) -->
+      <div class="card manage-card no-print">
+        <div class="manage-header">
+          <div>
+            <h3>Professores Cadastrados (<span id="manage-count">0</span>)</h3>
+            <p>Edite ou remova horários individuais antes de gerar o arquivo final.</p>
+          </div>
+          <input type="search" id="manage-search" class="search-input" placeholder="Buscar professor ou disciplina..." />
+        </div>
+        <div class="table-responsive">
+          <table class="manage-table">
+            <thead>
+              <tr>
+                <th>Professor(a)</th>
+                <th>Disciplina &amp; Tipo</th>
+                <th>Turmas</th>
+                <th>Local</th>
+                <th>Horários</th>
+                <th class="text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="manage-tbody">
+              <!-- Preenchido via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       MODAL: ENVIO DO PROFESSOR (Link / WhatsApp / JSON)
+       ========================================================= -->
+  <div id="share-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="share-modal-title">Horário salvo com sucesso!</h3>
+        <button type="button" class="icon-close" data-close-modal="share-modal" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Seu horário já foi adicionado ao quadro local. Para enviar à <strong>Coordenação</strong>, escolha uma das opções abaixo:</p>
+
+        <div class="share-preview" id="share-preview-box"></div>
+
+        <div class="share-actions-stack">
+          <a id="btn-share-whatsapp" href="#" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg">
+            Enviar pelo WhatsApp da Coordenação
+          </a>
+          <button type="button" id="btn-copy-share-link" class="btn btn-primary">
+            Copiar Link de Importação
+          </button>
+          <button type="button" id="btn-download-entry-json" class="btn btn-secondary">
+            Baixar Arquivo de Envio (.json)
+          </button>
+        </div>
+
+        <div class="share-tip">
+          Quando a coordenação abrir o link (ou importar o arquivo), seu horário entrará automaticamente no quadro geral!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: IMPORTAÇÃO DA COORDENAÇÃO
+       ========================================================= -->
+  <div id="import-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="import-modal-title">Importar Horário de Professor</h3>
+        <button type="button" class="icon-close" data-close-modal="import-modal" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="import-text-input">Cole o link ou código enviado pelo professor (WhatsApp / E-mail)</label>
+          <textarea id="import-text-input" rows="3" placeholder="Cole aqui o link https://.../?envio=... ou o conteúdo JSON"></textarea>
+        </div>
+        <button type="button" class="btn btn-primary full-width" id="btn-process-text-import">Importar Link / Código</button>
+
+        <div class="or-divider"><span>ou</span></div>
+
+        <div class="field">
+          <label for="import-file-input">Selecione um ou mais arquivos <code>.json</code> (envio individual ou backup)</label>
+          <input type="file" id="import-file-input" accept=".json,application/json" multiple />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+</body>
+</html>
