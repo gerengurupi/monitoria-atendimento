@@ -28,7 +28,7 @@
         </div>
         <div>
           <span class="brand-title">Monitoria &amp; Atendimento</span>
-          <span class="brand-sub">Cursos Técnicos • Seg a Sex • 13:30 às 18:00</span>
+          <span class="brand-sub">IFTO — Campus Gurupi • Seg a Sex • 13:30–18:00</span>
         </div>
       </div>
 
@@ -67,12 +67,12 @@
     <section id="view-professor" class="tab-panel active no-print" role="tabpanel" aria-labelledby="tab-btn-professor">
       <div class="page-intro">
         <div>
-          <h1>Cadastro de Horário de Monitoria / Atendimento</h1>
-          <p>Preencha seus dados, selecione as turmas atendidas e clique (ou arraste) nos horários livres de segunda a sexta, das 13:30 às 18:00.</p>
+          <h1>Cadastro de Horário</h1>
+          <p>Informe seus dados, escolha as turmas e marque os horários na grade.</p>
         </div>
         <div id="editing-indicator" class="editing-pill hidden">
-          <span>Editando cadastro existente</span>
-          <button type="button" class="link-btn" id="btn-cancel-edit">Cancelar edição</button>
+          <span>Editando cadastro</span>
+          <button type="button" class="link-btn" id="btn-cancel-edit">Cancelar</button>
         </div>
       </div>
 
@@ -81,10 +81,7 @@
         <div class="card form-card">
           <div class="card-header">
             <span class="step-badge">1</span>
-            <div>
-              <h2>Seus Dados e Turmas</h2>
-              <p>Informações que aparecerão no quadro oficial de divulgação</p>
-            </div>
+            <h2>Dados e Turmas</h2>
           </div>
 
           <div class="form-grid">
@@ -162,11 +159,8 @@
           <div class="card-header">
             <span class="step-badge">2</span>
             <div class="card-header-flex">
-              <div>
-                <h2>Selecione seus Horários</h2>
-                <p>Clique ou arraste sobre os blocos de 30 min (13:30 às 18:00)</p>
-              </div>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-grid">Limpar grade</button>
+              <h2>Horários (13:30 às 18:00)</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-grid">Limpar</button>
             </div>
           </div>
 
@@ -217,37 +211,22 @@
       <div class="coord-controls no-print">
         <div class="page-intro">
           <div>
-            <h1>Painel da Coordenação &amp; Geração do Horário</h1>
-            <p>Consolide os envios dos professores, filtre por curso ou ano e gere o arquivo pronto para impressão ou divulgação digital.</p>
+            <h1>Coordenação &amp; Divulgação</h1>
+            <div class="compact-stats">
+              <span><strong id="stat-teachers">0</strong> professores</span>
+              <span class="sep">•</span>
+              <span><strong id="stat-sessions">0</strong> sessões</span>
+              <span class="sep">•</span>
+              <span><strong id="stat-hours">0h</strong>/semana</span>
+              <span class="sep">•</span>
+              <span id="stat-conflict-card"><strong id="stat-conflicts">0</strong> conflitos</span>
+            </div>
           </div>
           <div class="top-actions">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-open-import-modal">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              Importar Envio
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-load-demo">Carregar Exemplo</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-export-json">Backup JSON</button>
-            <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-clear-all">Limpar Tudo</button>
-          </div>
-        </div>
-
-        <!-- Métricas rápidas -->
-        <div class="stats-row">
-          <div class="stat-card">
-            <span class="stat-label">Professores</span>
-            <strong class="stat-value" id="stat-teachers">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Blocos / Sessões</span>
-            <strong class="stat-value" id="stat-sessions">0</strong>
-          </div>
-          <div class="stat-card">
-            <span class="stat-label">Carga Semanal</span>
-            <strong class="stat-value" id="stat-hours">0h</strong>
-          </div>
-          <div class="stat-card" id="stat-conflict-card">
-            <span class="stat-label">Conflitos de Sala</span>
-            <strong class="stat-value" id="stat-conflicts">0</strong>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-open-import-modal">Importar</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-load-demo">Exemplo</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-export-json">Backup</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-clear-all">Limpar</button>
           </div>
         </div>
 
@@ -255,18 +234,62 @@
         <div id="conflict-alert" class="alert-warning hidden">
           <div class="alert-icon">⚠️</div>
           <div>
-            <strong>Atenção: conflito de sala detectado!</strong>
+            <strong>Conflito de sala detectado:</strong>
             <ul id="conflict-list"></ul>
           </div>
         </div>
 
-        <!-- Barra de Personalização do Documento + Exportação -->
+        <!-- Barra de Filtros + Exportação -->
         <div class="card toolbar-card">
-          <div class="toolbar-section">
-            <h3 class="toolbar-title">Personalizar Cabeçalho do Arquivo de Divulgação</h3>
+          <div class="toolbar-bottom">
+            <div class="filters-area">
+              <div class="filter-group">
+                <span class="filter-label">Curso</span>
+                <div class="filter-pills" id="filter-course-pills">
+                  <button type="button" class="pill active" data-filter-course="Todos">Todos</button>
+                  <button type="button" class="pill pill-adm" data-filter-course="Administração">Administração</button>
+                  <button type="button" class="pill pill-agro" data-filter-course="Agropecuária">Agropecuária</button>
+                  <button type="button" class="pill pill-edif" data-filter-course="Edificações">Edificações</button>
+                  <button type="button" class="pill pill-teatro" data-filter-course="Teatro">Teatro</button>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <span class="filter-label">Ano</span>
+                <div class="filter-pills" id="filter-year-pills">
+                  <button type="button" class="pill active" data-filter-year="Todos">Todos</button>
+                  <button type="button" class="pill" data-filter-year="1º Ano">1º Ano</button>
+                  <button type="button" class="pill" data-filter-year="2º Ano">2º Ano</button>
+                  <button type="button" class="pill" data-filter-year="3º Ano">3º Ano</button>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <span class="filter-label">Modo</span>
+                <div class="filter-pills" id="view-mode-pills">
+                  <button type="button" class="pill active" data-view-mode="grid">Grade Geral</button>
+                  <button type="button" class="pill" data-view-mode="cards">Lista por Dia</button>
+                  <button type="button" class="pill" data-view-mode="turmas">Quadro por Turma</button>
+                </div>
+                <label class="turma-empty-toggle hidden" id="toggle-empty-turmas-wrap">
+                  <input type="checkbox" id="toggle-empty-turmas" />
+                  Mostrar vazias
+                </label>
+              </div>
+            </div>
+
+            <div class="export-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-print-pdf">PDF / Imprimir</button>
+              <button type="button" class="btn btn-success btn-sm" id="btn-export-png">Baixar PNG</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-export-csv">CSV</button>
+            </div>
+          </div>
+
+          <details class="collapsible-panel">
+            <summary>Personalizar cabeçalho e rodapé do quadro</summary>
             <div class="meta-inputs">
               <div class="field">
-                <label for="meta-school">Instituição / Escola</label>
+                <label for="meta-school">Instituição / Campus</label>
                 <input type="text" id="meta-school" value="IFTO — Campus Gurupi • Cursos Técnicos Integrados" />
               </div>
               <div class="field">
@@ -282,62 +305,7 @@
                 <input type="text" id="meta-footer" value="Atendimento presencial gratuito para alunos do 1º, 2º e 3º ano. Traga suas dúvidas e materiais!" />
               </div>
             </div>
-          </div>
-
-          <div class="divider"></div>
-
-          <div class="toolbar-bottom">
-            <div class="filters-area">
-              <div class="filter-group">
-                <span class="filter-label">Curso:</span>
-                <div class="filter-pills" id="filter-course-pills">
-                  <button type="button" class="pill active" data-filter-course="Todos">Todos</button>
-                  <button type="button" class="pill pill-adm" data-filter-course="Administração">Administração</button>
-                  <button type="button" class="pill pill-agro" data-filter-course="Agropecuária">Agropecuária</button>
-                  <button type="button" class="pill pill-edif" data-filter-course="Edificações">Edificações</button>
-                  <button type="button" class="pill pill-teatro" data-filter-course="Teatro">Teatro</button>
-                </div>
-              </div>
-
-              <div class="filter-group">
-                <span class="filter-label">Ano:</span>
-                <div class="filter-pills" id="filter-year-pills">
-                  <button type="button" class="pill active" data-filter-year="Todos">Todos</button>
-                  <button type="button" class="pill" data-filter-year="1º Ano">1º Ano</button>
-                  <button type="button" class="pill" data-filter-year="2º Ano">2º Ano</button>
-                  <button type="button" class="pill" data-filter-year="3º Ano">3º Ano</button>
-                </div>
-              </div>
-
-              <div class="filter-group">
-                <span class="filter-label">Visualização:</span>
-                <div class="filter-pills" id="view-mode-pills">
-                  <button type="button" class="pill active" data-view-mode="grid">Grade Semanal</button>
-                  <button type="button" class="pill" data-view-mode="cards">Lista por Dia</button>
-                  <button type="button" class="pill" data-view-mode="turmas">Quadro por Turma</button>
-                </div>
-                <label class="turma-empty-toggle hidden" id="toggle-empty-turmas-wrap">
-                  <input type="checkbox" id="toggle-empty-turmas" />
-                  Mostrar turmas vazias
-                </label>
-              </div>
-            </div>
-
-            <div class="export-actions">
-              <button type="button" class="btn btn-primary" id="btn-print-pdf">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                Gerar PDF / Imprimir
-              </button>
-              <button type="button" class="btn btn-success" id="btn-export-png">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                Baixar Imagem PNG
-              </button>
-              <button type="button" class="btn btn-secondary" id="btn-export-csv">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                Planilha CSV
-              </button>
-            </div>
-          </div>
+          </details>
         </div>
       </div>
 
@@ -384,33 +352,34 @@
         <div id="turmas-posters-container" class="turma-posters-stack"></div>
       </div>
 
-      <!-- Lista de Cadastros para Gerenciamento (oculta na impressão) -->
-      <div class="card manage-card no-print">
-        <div class="manage-header">
-          <div>
-            <h3>Professores Cadastrados (<span id="manage-count">0</span>)</h3>
-            <p>Edite ou remova horários individuais antes de gerar o arquivo final.</p>
+      <!-- Lista de Cadastros para Gerenciamento (retrátil e oculta na impressão) -->
+      <details class="card manage-card no-print">
+        <summary class="manage-summary">
+          <span>Gerenciar professores cadastrados (<span id="manage-count">0</span>)</span>
+        </summary>
+        <div class="manage-content">
+          <div class="manage-header">
+            <input type="search" id="manage-search" class="search-input" placeholder="Buscar professor ou disciplina..." />
           </div>
-          <input type="search" id="manage-search" class="search-input" placeholder="Buscar professor ou disciplina..." />
+          <div class="table-responsive">
+            <table class="manage-table">
+              <thead>
+                <tr>
+                  <th>Professor(a)</th>
+                  <th>Disciplina</th>
+                  <th>Turmas</th>
+                  <th>Local</th>
+                  <th>Horários</th>
+                  <th class="text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="manage-tbody">
+                <!-- Preenchido via JS -->
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div class="table-responsive">
-          <table class="manage-table">
-            <thead>
-              <tr>
-                <th>Professor(a)</th>
-                <th>Disciplina &amp; Tipo</th>
-                <th>Turmas</th>
-                <th>Local</th>
-                <th>Horários</th>
-                <th class="text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody id="manage-tbody">
-              <!-- Preenchido via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </details>
     </section>
   </main>
 

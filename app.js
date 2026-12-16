@@ -707,12 +707,12 @@
     const courseLabel =
       entry.courses.length === COURSES.length
         ? 'Todos os cursos'
-        : entry.courses.join(' • ');
+        : entry.courses.join(', ');
     const yearLabel = formatYears(entry.years);
 
-    const turmaTags = forcedTheme
+    const turmaLine = forcedTheme
       ? ''
-      : `<span class="event-tag">${escapeHtml(yearLabel)}</span><span class="event-tag">${escapeHtml(courseLabel)}</span>`;
+      : `<div class="event-turmas-line">${escapeHtml(yearLabel)} • ${escapeHtml(courseLabel)}</div>`;
 
     return `
       <div class="event-card ${theme}">
@@ -721,11 +721,8 @@
           <span class="event-time-tag">${session.start}–${session.end}</span>
         </div>
         <div class="event-prof">${escapeHtml(entry.professor)}</div>
-        <div class="event-meta">
-          ${turmaTags}
-          <span class="event-tag">📍 ${escapeHtml(entry.room)}</span>
-          <span class="event-tag">${escapeHtml(entry.type)}</span>
-        </div>
+        ${turmaLine}
+        <div class="event-details">${escapeHtml(entry.room)} • ${escapeHtml(entry.type)}</div>
         ${entry.notes ? `<div class="event-note">${escapeHtml(entry.notes)}</div>` : ''}
       </div>
     `;
