@@ -1,0 +1,87 @@
+// Testes das regras e do servidor num Google simulado. Uso: node testes/teste.js
+const fs = require('fs'), path = require('path'), N = require('../nucleo.js'), M = require('./gas_mock.js');
+let n = 0, ruins = 0; const ok = (nome, v, x) => { n++; if (!v) { ruins++; console.log('FALHOU', nome, x === undefined ? '' : JSON.stringify(x)); } };
+const igual = (nome, a, b) => ok(nome, JSON.stringify(a) === JSON.stringify(b), a);
+const T = 'administracao|1º ano', T2 = 'teatro|3º ano';
+const base = (x) => Object.assign({ tipo: 'Professor', nome: 'Ana Lima', email: 'ana@ifto.edu.br', disciplina: 'Física', sala: 'Sala 04', turmas: [T], sessoes: [{ dia: 0, ini: '13:30', fim: '15:00' }], obs: '' }, x);
+
+/* ---- regras ---- */
+igual('blocos junta seguidos', N.blocos(['0|13:30', '0|14:00', '0|15:00', '2|17:30']), [{ dia: 0, ini: '13:30', fim: '14:30' }, { dia: 0, ini: '15:00', fim: '15:30' }, { dia: 2, ini: '17:30', fim: '18:00' }]);
+igual('células desfaz blocos', N.celulas([{ dia: 0, ini: '13:30', fim: '14:30' }]), ['0|13:30', '0|14:00']);
+igual('pedido bom', N.validar(base(), N.CFG_PADRAO).erros, []);
+ok('sem horário', N.validar(base({ sessoes: [] }), N.CFG_PADRAO).erros.length);
+ok('fora da faixa', N.validar(base({ sessoes: [{ dia: 0, ini: '08:00', fim: '09:00' }] }), N.CFG_PADRAO).erros.length);
+ok('fim antes do início', N.validar(base({ sessoes: [{ dia: 0, ini: '15:00', fim: '14:00' }] }), N.CFG_PADRAO).erros.length);
+ok('dia inválido', N.validar(base({ sessoes: [{ dia: 6, ini: '14:00', fim: '15:00' }] }), N.CFG_PADRAO).erros.length);
+ok('turma inexistente', N.validar(base({ turmas: ['x|9'] }), N.CFG_PADRAO).erros.length);
+ok('e-mail ruim', N.validar(base({ email: 'ana' }), N.CFG_PADRAO).erros.length);
+ok('monitor precisa do responsável', N.validar(base({ tipo: 'Monitor' }), N.CFG_PADRAO).erros.length);
+ok('lixo não quebra', N.validar(null, N.CFG_PADRAO).erros.length && N.validar({ turmas: 'a', sessoes: [null] }, N.CFG_PADRAO).erros.length);
+igual('sobrepostos se juntam', N.validar(base({ sessoes: [{ dia: 0, ini: '13:30', fim: '15:00' }, { dia: 0, ini: '14:00', fim: '15:30' }] }), N.CFG_PADRAO).dados.sessoes, [{ dia: 0, ini: '13:30', fim: '15:30' }]);
+const outro = base({ nome: 'Bia', disciplina: 'Química', sala: 'sala 4', sessoes: [{ dia: 0, ini: '14:30', fim: '16:00' }] });
+ok('conflito de sala (04 = 4)', N.conflitos(base(), [outro]).length === 1);
+ok('encostados não conflitam', !N.conflitos(base(), [Object.assign({}, outro, { sessoes: [{ dia: 0, ini: '15:00', fim: '16:00' }] })]).length);
+ok('mesma pessoa em dois lugares', /Ana/.test(N.conflitos(base(), [base({ sala: 'Lab 2', disciplina: 'Matemática' })])[0]));
+ok('semestre ruim', N.validarCfg(Object.assign({}, N.CFG_PADRAO, { semestre: '2027' })).erros.length);
+ok('faixa ruim', N.validarCfg(Object.assign({}, N.CFG_PADRAO, { inicio: '18:00', fim: '13:30' })).erros.length);
+igual('turmas por extenso', [[T], ['administracao|1º ano', 'administracao|2º ano', 'edificacoes|1º ano', 'edificacoes|2º ano'], N.turmas(N.CFG_PADRAO).filter(x => x.serie === '3º ano').map(x => x.id), N.turmas(N.CFG_PADRAO).map(x => x.id), ['teatro|1º ano', 'teatro|2º ano', 'teatro|3º ano', T]].map(x => N.textoTurmas(x, N.CFG_PADRAO)), ['1º ano de Administração', '1º e 2º ano de Administração e Edificações', '3º ano, todos os cursos', 'Todas as turmas', '1º ano de Administração; Teatro']);
+igual('config padrão é válida', N.validarCfg(N.CFG_PADRAO).erros, []);
+igual('manhã cabe', N.validarCfg(Object.assign({}, N.CFG_PADRAO, { inicio: '07:30', fim: '22:00' })).erros, []);
+
+/* ---- servidor ---- */
+const amb = M.criarAmbiente(), src = require('../servidor/montar.js'), tmp = path.join(require('os').tmpdir(), 'mon_codigo.gs'); fs.writeFileSync(tmp, src);
+const G = M.carregar(tmp, amb), api = (a, d) => amb.api(G, a, d), pub = () => JSON.parse(G.doGet({ parameter: { acao: 'publico' } }).conteudo);
+const K = c => c.repeat(64); let e = 0; const envia = (d, id) => api('enviar', { envio: id || 'envio-' + (++e) + '-abcdefgh', dados: d });
+ok('público vazio antes de tudo', pub().horarios.length === 0);
+ok('estado inicial', api('estado').iniciada === false);
+const cod = amb.props.CODIGO; ok('código errado', api('primeiroAcesso', { codigo: 'X', login: 'gerente', nome: 'Gerente', chave: K('a') }).erro);
+const ger = api('primeiroAcesso', { codigo: cod, login: 'gerente', nome: 'Gerente', chave: K('a') }).token; ok('gerente criado', ger);
+ok('não cria segundo gerente', api('primeiroAcesso', { codigo: cod, login: 'g2', nome: 'x', chave: K('a') }).erro);
+ok('coordenador criado', api('acessoSalvar', { token: ger, novo: true, conta: { login: 'coord', nome: 'Carla', area: 'Teatro' }, chave: K('b') }).contas.length === 2);
+let co = api('entrar', { login: 'coord', chave: K('b') }); ok('senha provisória avisada', co.conta.provisoria === true);
+ok('provisória não abre o painel', api('painel', { token: co.token }).erro);
+co = api('trocarSenha', { token: co.token, atual: K('b'), chave: K('c') }).token; ok('painel abre depois da troca', api('painel', { token: co }).itens);
+ok('senha igual à provisória é recusada', (() => { const t = api('trocarSenha', { token: co, atual: K('c'), chave: K('c') }); return t.erro; })());
+['acessos', 'acessoSalvar', 'acessoExcluir', 'configurar'].forEach(a => ok('coordenador não faz ' + a, api(a, { token: co, conta: {}, login: 'gerente', cfg: N.CFG_PADRAO }).erro));
+['painel', 'decidir', 'publicar', 'retirar', 'configurar', 'acessos'].forEach(a => ok('sem senha não faz ' + a, api(a, {}).sair));
+
+const r1 = envia(base(), 'mesmo-envio-123'), r2 = envia(base(), 'mesmo-envio-123'); ok('recebe código', /^[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(r1.codigo), r1);
+ok('reenvio não duplica', r1.codigo === r2.codigo && api('painel', { token: ger }).itens.length === 1);
+ok('e-mail com o código', amb.correio.enviados.length === 1 && amb.correio.enviados[0].body.includes(r1.codigo));
+ok('pendente não é público', pub().horarios.length === 0);
+ok('publicar sem deferir é barrado', api('publicar', { token: ger, itens: [{ codigo: r1.codigo, versao: 1 }] }).erro);
+ok('devolver exige recado', api('decidir', { token: co, codigo: r1.codigo, versao: 1, decisao: 'Devolvido' }).erro);
+ok('devolve', api('decidir', { token: co, codigo: r1.codigo, versao: 1, decisao: 'Devolvido', recado: 'SEGREDO: ver sala' }).itens);
+let q = api('consultar', { codigo: r1.codigo.toLowerCase().replace('-', ' ') }); ok('professor vê o recado', q.situacao === 'Devolvido' && /ver sala/.test(q.recado) && q.dados.email === 'ana@ifto.edu.br', q);
+igual('horário volta como texto', q.dados.sessoes, [{ dia: 0, ini: '13:30', fim: '15:00' }]);
+ok('corrige', api('corrigir', { codigo: r1.codigo, versao: q.versao, dados: base({ sala: 'Lab 1' }) }).situacao === 'Em análise');
+ok('decisão sobre versão velha é recusada', /mudou/.test(api('decidir', { token: co, codigo: r1.codigo, versao: q.versao, decisao: 'Deferido' }).erro));
+let v = api('consultar', { codigo: r1.codigo }).versao; ok('defere', api('decidir', { token: co, codigo: r1.codigo, versao: v, decisao: 'Deferido' }).itens[0].por === 'Carla');
+ok('deferido ainda não é público', pub().horarios.length === 0);
+v = api('consultar', { codigo: r1.codigo }).versao; ok('publica', api('publicar', { token: co, itens: [{ codigo: r1.codigo, versao: v }] }).itens);
+ok('público vê', pub().horarios.length === 1 && pub().horarios[0].sala === 'Lab 1');
+const txt = JSON.stringify(pub()); ok('público sem dados internos', !/ana@|SEGREDO|Carla/.test(txt) && !txt.includes(r1.codigo), txt);
+v = api('consultar', { codigo: r1.codigo }).versao; api('corrigir', { codigo: r1.codigo, versao: v, dados: base({ sala: 'Sala 9' }) }); ok('alteração mantém o antigo no ar', pub().horarios[0].sala === 'Lab 1');
+v = api('consultar', { codigo: r1.codigo }).versao; api('decidir', { token: ger, codigo: r1.codigo, versao: v, decisao: 'Indeferido', recado: 'não' }); ok('indeferir alteração mantém o antigo', pub().horarios[0].sala === 'Lab 1');
+api('encerrar', { codigo: r1.codigo }); ok('pedido de encerrar não tira do ar sozinho', pub().horarios.length === 1);
+v = api('consultar', { codigo: r1.codigo }).versao; api('decidir', { token: ger, codigo: r1.codigo, versao: v, decisao: 'Deferido' }); v = api('consultar', { codigo: r1.codigo }).versao; api('publicar', { token: ger, itens: [{ codigo: r1.codigo, versao: v }] });
+ok('encerrado sai do ar', pub().horarios.length === 0 && api('consultar', { codigo: r1.codigo }).situacao === 'Retirado');
+const r3 = envia(base({ nome: '=Bia', tipo: 'Monitor', responsavel: 'Ana', email: 'bia@x.com', turmas: [T, T2] })); ok('nome com = não vira fórmula', api('consultar', { codigo: r3.codigo }).dados.nome === '=Bia');
+ok('cancela o que nunca foi publicado', api('encerrar', { codigo: r3.codigo }).situacao === 'Cancelado'); ok('cancelado não é deferido', api('decidir', { token: ger, codigo: r3.codigo, versao: 2, decisao: 'Deferido' }).erro);
+const r4 = envia(base({ nome: 'Bia', email: 'bia@x.com' })); api('decidir', { token: ger, codigo: r4.codigo, versao: 1, decisao: 'Deferido' }); api('publicar', { token: ger, itens: [{ codigo: r4.codigo, versao: 2 }] }); ok('segundo no ar', pub().horarios.length === 1);
+const r5 = envia(base({ nome: 'Caio', email: 'caio@x.com' })); ok('lote com um inválido não publica nada', api('publicar', { token: ger, itens: [{ codigo: r5.codigo, versao: 1 }] }).erro && pub().horarios.length === 1);
+api('retirar', { token: co, codigo: r4.codigo }); ok('retirar tira do ar', pub().horarios.length === 0);
+api('decidir', { token: ger, codigo: r5.codigo, versao: 1, decisao: 'Deferido' }); api('publicar', { token: ger, itens: [{ codigo: r5.codigo, versao: 2 }] });
+for (let i = 0; i < 6; i++) envia(base({ email: 'muito@x.com' })); ok('limite por e-mail', envia(base({ email: 'muito@x.com' })).erro);
+ok('servidor valida de novo', envia(base({ sessoes: [] })).erro); ok('dados ausentes', api('enviar', {}).erro);
+api('configurar', { token: ger, cfg: Object.assign({}, N.CFG_PADRAO, { recebendo: false }) }); ok('fechado não recebe', envia(base({ email: 'z@x.com' })).erro); ok('público sabe que fechou', pub().cfg.recebendo === false);
+ok('fechado ainda corrige', !api('corrigir', { codigo: r5.codigo, versao: 3, dados: base({ email: 'caio@x.com' }) }).erro);
+ok('troca de semestre', !api('configurar', { token: ger, cfg: Object.assign({}, N.CFG_PADRAO, { semestre: '2027/2' }) }).erro && pub().horarios.length === 0 && pub().cfg.semestre === '2027/2');
+ok('código antigo serve de modelo', api('consultar', { codigo: r5.codigo }).antigo === true); ok('código antigo não corrige', api('corrigir', { codigo: r5.codigo, versao: 4, dados: base() }).erro);
+ok('painel só do semestre', api('painel', { token: ger }).itens.length === 0);
+ok('código inexistente', api('consultar', { codigo: 'AAAAA-AAAAA' }).erro); ok('ação herdada não existe', api('constructor').erro);
+ok('exclui coordenador e derruba sessão', !api('acessoExcluir', { token: ger, login: 'coord' }).erro && api('painel', { token: co }).sair); ok('gerente não se exclui', api('acessoExcluir', { token: ger, login: 'gerente' }).erro);
+for (let i = 0; i < 8; i++) api('entrar', { login: 'gerente', chave: K('f') }); ok('trava após erros', /15 minutos/.test(api('entrar', { login: 'gerente', chave: K('a') }).erro));
+amb.correio.cota = 0; { const s = envia(base({ email: 'semcota@x.com' })); ok('sem cota de e-mail ainda recebe, e avisa', s.codigo && s.email === false && r1.email === true); }
+G.esqueciSenha(); ok('esqueci a senha gera código', amb.props.CODIGO && api('estado').iniciada === false && api('painel', { token: ger }).sair);
+console.log(`${n - ruins} de ${n} testes passaram`); process.exit(ruins ? 1 : 0);
