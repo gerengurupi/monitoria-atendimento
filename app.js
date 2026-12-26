@@ -8,7 +8,7 @@
     var p = new URLSearchParams(location.hash.slice(1)), m = MODOS.filter(function (x) { return p.has(x[0]); })[0];
     if (m) { modo = m[0]; valor = p.get(m[0]); } else { modo = 'turma'; valor = guarda('turma') || ''; }
   }
-  function escolher(m, v) { modo = m; valor = v; if (m === 'turma') guarda('turma', v); history.replaceState(null, '', v ? '#' + new URLSearchParams([[m, v]]) : location.pathname); recolhido = !!v; telaResultado(); telaFiltro(); if (v && innerWidth <= 820) elFiltroCx.scrollIntoView({ block: 'start' }); }
+  function escolher(m, v, daCaixa) { modo = m; valor = v; if (m === 'turma') guarda('turma', v); history.replaceState(null, '', v ? '#' + new URLSearchParams([[m, v]]) : location.pathname); recolhido = !!v; telaResultado(); if (daCaixa) return; telaFiltro(); if (v && m !== 'turma' && innerWidth <= 820) elFiltroCx.scrollIntoView({ block: 'start' }); }
   /** Nomes diferentes só no acento ou na maiúscula contam como um. */
   function opcoes(campos) { var r = {}; D.horarios.forEach(function (x) { campos.forEach(function (c) { if (x[c]) r[N.chave(x[c])] = r[N.chave(x[c])] || x[c]; }); }); return Object.keys(r).sort().map(function (k) { return [k, r[k]]; }); }
   function filtrados() {
@@ -33,13 +33,18 @@
   var elFiltro = h('div', { class: 'opcoes' }), elRes = h('section'), elModos = h('div', { class: 'modos', role: 'group', 'aria-label': 'Procurar por' }), elEscolhido = h('div', { class: 'escolhido' }), elFiltroCx = h('section', { class: 'papel filtro' }, [elModos, elEscolhido, elFiltro]);
   function ficha(filhos, ligado, f, cls, cor) { return h('button', { type: 'button', class: 'ficha ' + (cls || ''), style: cor ? '--cor:' + cor : null, 'aria-pressed': String(ligado), onclick: function () { limpa(); f(); } }, filhos); }
   function iniciais(n) { var p = n.replace(/^(prof\.?ª?|professora?|dra?\.?) /i, '').split(' ').filter(function (x) { return x.length > 2; }); return ((p[0] || n).charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase(); }
+  /** Turma que mudou de nome ou saiu (guardada no aparelho ou num link antigo): volta para todas. */
+  function conferirTurma() { if (modo === 'turma' && !N.turmas(D.cfg).some(function (t) { return t.id === valor; })) valor = ''; }
   function telaFiltro() {
-    var v = N.chave(valor); elFiltroCx.classList.toggle('recolhido', recolhido && !!valor);
+    var v = N.chave(valor); elFiltroCx.classList.toggle('recolhido', recolhido && !!valor && modo !== 'turma');
     mostrar(elModos, MODOS.map(function (m) { return h('button', { type: 'button', 'aria-pressed': String(m[0] === modo), text: m[1], onclick: function () { limpa(); escolher(m[0], m[0] === 'turma' ? guarda('turma') || '' : ''); } }); }));
     mostrar(elEscolhido, [h('b', { text: titulo() }), h('button', { type: 'button', class: 'texto', text: 'Trocar', onclick: function () { recolhido = false; telaFiltro(); } })]);
-    if (modo === 'turma') return mostrar(elFiltro, [ficha('Todas as turmas', !valor, function () { escolher('turma', ''); }, 'todas')].concat(D.cfg.cursos.map(function (c) {
-      return h('div', { class: 'curso' }, [h('b', { text: c.nome }), h('div', { class: 'series' }, c.series.map(function (s) { var id = c.id + '|' + s, b = ficha(s, id === valor, function () { escolher('turma', id); }); b.setAttribute('aria-label', c.nome + ', ' + s); return b; }))]);
-    })));
+    elFiltro.classList.toggle('uma', modo === 'turma');
+    if (modo === 'turma') {
+      var s = h('select', { 'aria-label': 'Escolha a turma', onchange: function () { limpa(); escolher('turma', s.value, true); } }, [h('option', { value: '', text: 'Todas as turmas' })].concat(D.cfg.cursos.map(function (c) {
+        return h('optgroup', { label: c.nome }, c.series.map(function (x) { return h('option', { value: c.id + '|' + x, text: c.nome + ', ' + x }); }));
+      }))); s.value = valor; return mostrar(elFiltro, s);
+    }
     if (modo === 'disciplina') return mostrar(elFiltro, h('div', { class: 'fichas' }, [ficha('Todas', !valor, function () { escolher(modo, ''); }, 'todas')].concat(opcoes(['disciplina']).map(function (o) { var f = figuraDe(o[1]); return ficha([h('span', { 'aria-hidden': 'true', text: f.fig }), o[1]], o[0] === v, function () { escolher(modo, o[0]); }, 'cor', f.cor); }))));
     mostrar(elFiltro, h('div', { class: 'pessoas' }, [ficha('Mostrar todos', !valor, function () { escolher(modo, ''); }, 'todas')].concat(opcoes(['nome', 'responsavel']).map(function (o) {
       var ds = {}; D.horarios.forEach(function (x) { if (N.chave(x.nome) === o[0] || N.chave(x.responsavel) === o[0]) ds[N.chave(x.disciplina)] = x.disciplina; }); ds = Object.keys(ds).map(function (k) { return ds[k]; });
@@ -61,9 +66,9 @@
     mostrar(app, [capa([h('h1', { text: 'Tire suas dúvidas' }), h('p', { text: 'Semestre ' + D.cfg.semestre }), elBusca]),
       falhou && h('p', { class: 'nota', text: 'Sem conexão com o servidor: esta é a última cópia guardada neste aparelho.' }), D.cfg.aviso && h('p', { class: 'nota', text: D.cfg.aviso }),
       elFiltroCx, elRes]);
-    telaFiltro(); telaResultado();
+    conferirTurma(); telaFiltro(); telaResultado();
   }
-  lerEndereco(); window.addEventListener('hashchange', function () { lerEndereco(); if (D) { limpa(); telaFiltro(); telaResultado(); } });
+  lerEndereco(); window.addEventListener('hashchange', function () { lerEndereco(); if (D) { limpa(); conferirTurma(); telaFiltro(); telaResultado(); } });
   try { D = JSON.parse(guarda('copia')); } catch (e) {} if (D && D.cfg && D.horarios) tela(); else D = null;
   api('publico').then(function (r) { var igual = D && JSON.stringify(D) === JSON.stringify(r); D = r; guarda('copia', JSON.stringify(r)); if (!igual) tela(); })
     .catch(function (e) { if (D) { falhou = true; tela(); } else mostrar(app, [capa([h('h1', { text: 'Tire suas dúvidas' }), h('p', { text: 'Monitoria e atendimento' })]), semNada(API ? e.message : 'Os horários deste semestre ainda não foram publicados. Volte em breve.')]); });
