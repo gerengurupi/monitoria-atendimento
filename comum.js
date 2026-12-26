@@ -1,37 +1,5 @@
-/* Peças usadas pelas três páginas: elementos, conversa com o servidor e a semana de horários. */
+/* Só da monitoria: figuras das disciplinas e a semana de horários. As peças gerais ficam em pecas.js. */
 var N = window.Nucleo, API = window.MONITORIA_API || '';
-
-/** h('div', {class:'x', text:'oi', onclick: f}, [filhos]) */
-function h(tag, a, filhos) {
-  var el = document.createElement(tag);
-  Object.keys(a || {}).forEach(function (k) {
-    var v = a[k]; if (v === null || v === undefined || v === false) return;
-    if (k.slice(0, 2) === 'on') el[k] = v; else if (k === 'text') el.textContent = v; else if (k === 'value' || k === 'checked' || k === 'disabled') el[k] = v; else el.setAttribute(k, v === true ? '' : v);
-  });
-  [].concat(filhos || []).forEach(function (f) { if (f || f === 0) el.appendChild(typeof f === 'object' ? f : document.createTextNode(f)); });
-  return el;
-}
-function mostrar(alvo, filhos) { alvo.replaceChildren.apply(alvo, [].concat(filhos).filter(Boolean)); }
-
-/** Só repete sozinho o que pode ser repetido sem efeito dobrado ("enviar" leva um número próprio). */
-var REPETE = { publico: 1, consultar: 1, estado: 1, painel: 1, acessos: 1, enviar: 1 };
-function api(acao, dados, vez) {
-  if (!API) return Promise.reject(new Error('O site ainda não foi ligado ao servidor. Avise a Gerência de Ensino.'));
-  var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 25000), pub = acao === 'publico'; vez = vez || 0;
-  return fetch(pub ? API + '?acao=publico' : API, pub ? { signal: c.signal } : { method: 'POST', body: JSON.stringify(Object.assign({ acao: acao }, dados || {})), signal: c.signal })
-    .then(function (r) { if (!r.ok) throw 0; return r.json(); }).finally(function () { clearTimeout(t); })
-    .catch(function () {
-      if (REPETE[acao] && vez < 2) return new Promise(function (ok) { setTimeout(ok, 900 + Math.random() * 900); }).then(function () { return api(acao, dados, vez + 1); });
-      throw new Error(REPETE[acao] ? 'Sem resposta do servidor. Confira a internet e tente de novo.' : 'O servidor não confirmou. Atualize a tela para ver se a mudança entrou antes de repetir.');
-    }).then(function (r) { if (r.erro) { var e = new Error(r.erro); e.dados = r; throw e; } return r; });
-}
-
-function aviso(texto, ruim) {
-  var a = document.getElementById('recado'); if (!a) { a = h('div', { id: 'recado', role: 'status' }); document.body.appendChild(a); }
-  a.className = ruim ? 'ruim' : ''; a.textContent = texto; a.hidden = false; clearTimeout(a.t); a.t = setTimeout(function () { a.hidden = true; }, ruim ? 7000 : 4000);
-}
-/** Liga um botão a uma tarefa: trava enquanto roda e mostra o erro. */
-function ocupado(b, f) { var t = b.textContent; b.disabled = true; b.textContent = 'Aguarde…'; return f().catch(function (e) { aviso(e.message, true); throw e; }).finally(function () { b.disabled = false; b.textContent = t; }); }
 
 /** Figura e cor de cada disciplina, pelo nome. A primeira que combinar vale; as outras ganham uma cor estável. */
 var FIGURAS = [[/educacao fisica|esporte/, '⚽', '#b8430f'], [/matemat|calculo|estatist|geometr/, '📐', '#2f5fb8'], [/fisica/, '⚛️', '#6d42a6'], [/quimic/, '🧪', '#0b7560'], [/biolog|ecolog/, '🧬', '#2b7a2e'], [/portugues|redacao|literat/, '📖', '#b3321f'], [/histor/, '🏛️', '#865410'], [/geograf/, '🌎', '#1a6c84'], [/ingles/, '💬', '#a32a60'], [/espanhol/, '🗣️', '#a84a10'], [/libras/, '🤟', '#4a55ab'],
@@ -67,5 +35,3 @@ function semana(lista, cfg, op) {
   });
   return h('div', {}, [op.barra && barra, h('div', { class: 'semana' }, dias)]);
 }
-function campo(rotulo, el, dica) { el.id = el.id || 'c' + Math.random().toString(36).slice(2, 9); return h('div', { class: 'campo' }, [h('label', { for: el.id, text: rotulo }), el, dica && h('small', { text: dica })]); }
-function baixar(blob, nome) { var a = h('a', { href: URL.createObjectURL(blob), download: nome }); document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }

@@ -74,6 +74,7 @@ class Sheet {
 }
 
 function criarAmbiente() {
+  const amb = { arquivos: {}, acionadores: [], preso: false };
   const ss = {
     sheets: [], ativa: null, toasts: [],
     getSheetByName(n) { return this.sheets.find(s => s.name === n) || null; },
@@ -103,25 +104,32 @@ function criarAmbiente() {
     const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).forEach(x => { p[x.type] = x.value; });
     return f.replace('yyyy', p.year).replace('MM', p.month).replace('dd', p.day).replace('M', String(+p.month));
   };
+  const pasta = { getId: () => 'PASTA', createFile: b => { const id = 'f' + Object.keys(amb.arquivos).length; amb.arquivos[id] = b; return { getId: () => id }; } };
   const g = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => ui, flush() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => cacheSvc },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    // a trava é uma só: pedir de novo dentro do mesmo pedido é erro de programação
+    LockService: { getScriptLock: () => ({ waitLock() { if (amb.preso) throw new Error('trava pedida duas vezes'); amb.preso = true; }, releaseLock() { amb.preso = false; } }) },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, txt) => Array.from(crypto.createHash('sha256').update(txt, 'utf8').digest()).map(b => b > 127 ? b - 256 : b),
       computeHmacSha256Signature: (txt, chave) => Array.from(crypto.createHmac('sha256', chave).update(txt, 'utf8').digest()).map(b => b > 127 ? b - 256 : b),
       getUuid: () => crypto.randomUUID(), formatDate: fmtData,
       base64Decode: t => { if (!/^[A-Za-z0-9+/]*={0,2}$/.test(t)) throw new Error('base64 inválido'); return Array.from(Buffer.from(t, 'base64')).map(b => b > 127 ? b - 256 : b); },
+      base64Encode: bytes => Buffer.from(bytes.map(b => (b + 256) % 256)).toString('base64'),
       newBlob: (dados, tipo, nome) => ({ dados, tipo, nome, getAs(t) { return { dados: this.dados, tipo: t, nome: this.nome, setName(x) { this.nome = x; return this; } }; }, setName(x) { this.nome = x; return this; } })
     },
+    // Drive de mentira: guarda os anexos em amb.arquivos
+    DriveApp: { createFolder: () => pasta, getFolderById: () => pasta, getFileById: id => ({ getBlob: () => ({ getBytes: () => amb.arquivos[id].dados, getContentType: () => amb.arquivos[id].tipo }) }) },
+    ScriptApp: { getProjectTriggers: () => amb.acionadores, newTrigger: f => { const t = { getHandlerFunction: () => f }, b = { timeBased: () => b, everyDays: () => b, atHour: x => { t.hora = x; return b; }, inTimezone: () => b, create: () => { amb.acionadores.push(t); return t; } }; return b; } },
     MailApp: { getRemainingDailyQuota: () => correio.cota, sendEmail: m => { if (correio.cota < 1) throw new Error('Service invoked too many times for one day: email.'); correio.cota--; correio.enviados.push(m); } },
     ContentService: { MimeType: { JSON: 'application/json' }, createTextOutput: txt => { const o = { conteudo: txt, tipo: 'text/plain', setMimeType(t) { o.tipo = t; return o; } }; return o; } }
   };
   // chama a API como o site chama: texto JSON para dentro, JSON para fora
   const api = (G, acao, dados) => JSON.parse(G.doPost({ postData: { contents: JSON.stringify(Object.assign({ acao }, dados || {})) } }).conteudo);
-  return { g, ss, ui, props, cache, agora, api, correio };
+  Object.assign(amb, { g, ss, ui, props, cache, agora, api, correio });
+  return amb;
 }
 
 function carregar(caminhoGs, amb) {

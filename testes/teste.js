@@ -25,6 +25,7 @@ ok('mesma pessoa em dois lugares', /Ana/.test(N.conflitos(base(), [base({ sala: 
 ok('semestre ruim', N.validarCfg(Object.assign({}, N.CFG_PADRAO, { semestre: '2027' })).erros.length);
 ok('faixa ruim', N.validarCfg(Object.assign({}, N.CFG_PADRAO, { inicio: '18:00', fim: '13:30' })).erros.length);
 igual('turmas por extenso', [[T], ['administracao|1º ano', 'administracao|2º ano', 'edificacoes|1º ano', 'edificacoes|2º ano'], N.turmas(N.CFG_PADRAO).filter(x => x.serie === '3º ano').map(x => x.id), N.turmas(N.CFG_PADRAO).map(x => x.id), ['teatro|1º ano', 'teatro|2º ano', 'teatro|3º ano', T]].map(x => N.textoTurmas(x, N.CFG_PADRAO)), ['1º ano de Administração', '1º e 2º ano de Administração e Edificações', '3º ano, todos os cursos', 'Todas as turmas', '1º ano de Administração; Teatro']);
+igual('curso novo casa com o da reposição', N.validarCfg(Object.assign({}, N.CFG_PADRAO, { cursos: ['Técnico em Informática Integrado ao Ensino Médio', 'Bacharelado em Engenharia Civil', 'Licenciatura em Teatro', 'Teatro'].map(nome => ({ nome, series: ['1º ano'] })) })).dados.cursos.map(c => c.id), ['informatica', 'engenharia-civil', 'licenciatura-em-teatro', 'teatro']);
 igual('config padrão é válida', N.validarCfg(N.CFG_PADRAO).erros, []);
 igual('manhã cabe', N.validarCfg(Object.assign({}, N.CFG_PADRAO, { inicio: '07:30', fim: '22:00' })).erros, []);
 
@@ -37,7 +38,7 @@ ok('estado inicial', api('estado').iniciada === false);
 const cod = amb.props.CODIGO; ok('código errado', api('primeiroAcesso', { codigo: 'X', login: 'gerente', nome: 'Gerente', chave: K('a') }).erro);
 const ger = api('primeiroAcesso', { codigo: cod, login: 'gerente', nome: 'Gerente', chave: K('a') }).token; ok('gerente criado', ger);
 ok('não cria segundo gerente', api('primeiroAcesso', { codigo: cod, login: 'g2', nome: 'x', chave: K('a') }).erro);
-ok('coordenador criado', api('acessoSalvar', { token: ger, novo: true, conta: { login: 'coord', nome: 'Carla', area: 'Teatro' }, chave: K('b') }).contas.length === 2);
+ok('coordenador criado', api('acessoSalvar', { token: ger, novo: true, conta: { login: 'coord', nome: 'Carla', cursos: ['administracao'] }, chave: K('b') }).contas.length === 2);
 let co = api('entrar', { login: 'coord', chave: K('b') }); ok('senha provisória avisada', co.conta.provisoria === true);
 ok('provisória não abre o painel', api('painel', { token: co.token }).erro);
 co = api('trocarSenha', { token: co.token, atual: K('b'), chave: K('c') }).token; ok('painel abre depois da troca', api('painel', { token: co }).itens);
@@ -83,5 +84,41 @@ ok('código inexistente', api('consultar', { codigo: 'AAAAA-AAAAA' }).erro); ok(
 ok('exclui coordenador e derruba sessão', !api('acessoExcluir', { token: ger, login: 'coord' }).erro && api('painel', { token: co }).sair); ok('gerente não se exclui', api('acessoExcluir', { token: ger, login: 'gerente' }).erro);
 for (let i = 0; i < 8; i++) api('entrar', { login: 'gerente', chave: K('f') }); ok('trava após erros', /15 minutos/.test(api('entrar', { login: 'gerente', chave: K('a') }).erro));
 amb.correio.cota = 0; { const s = envia(base({ email: 'semcota@x.com' })); ok('sem cota de e-mail ainda recebe, e avisa', s.codigo && s.email === false && r1.email === true); }
+amb.correio.cota = 100;
+
+/* ---- cada coordenador no seu curso ---- */
+{
+  const amb = M.criarAmbiente(), G = M.carregar(tmp, amb), api = (a, d) => amb.api(G, a, d); let k = 0;
+  const envia = d => api('enviar', { envio: 'curso-' + (++k) + '-abcdefgh', dados: base(Object.assign({ email: 'p' + k + '@x.com' }, d)) }).codigo, vers = c => api('consultar', { codigo: c }).versao;
+  api('estado'); const ger = api('primeiroAcesso', { codigo: amb.props.CODIGO, login: 'gerente', nome: 'Gerente', chave: K('a') }).token;
+  const cria = (login, cursos, email) => { const r = api('acessoSalvar', { token: ger, novo: true, conta: { login, nome: 'Pessoa ' + login, cursos, email }, chave: K('b') }); return r.erro ? r : api('trocarSenha', { token: api('entrar', { login, chave: K('b') }).token, atual: K('b'), chave: K('c') }).token; };
+  ok('acesso sem curso é recusado', /curso/.test(cria('x01', []).erro)); ok('curso inválido é recusado', cria('x02', ['Não é curso!']).erro); ok('e-mail inválido é recusado', /e-mail/.test(cria('x03', ['teatro'], 'abc').erro));
+  const adm = cria('adm', ['administracao'], 'adm@x.com'), tea = cria('tea', ['teatro', 'licenciatura-em-teatro'], 'Tea@X.com'), civ = cria('civ', ['engenharia-civil']);
+  igual('conta que a tela recebe', api('painel', { token: adm }).conta, { login: 'adm', nome: 'Pessoa adm', geral: false, email: 'adm@x.com', cursos: ['administracao'], provisoria: false }); ok('sem sessão', api('painel', { token: 'x' }).sair);
+  { const p = api('acessoSalvar', { token: ger, novo: true, conta: { login: 'prov', nome: 'Pro', cursos: ['teatro'] }, chave: K('b') }), t = api('entrar', { login: 'prov', chave: K('b') }).token; ok('provisória não abre o painel nem decide lançamento', p.contas && api('painel', { token: t }).erro && api('decidirLancamento', { token: t, id: 'x', decisao: 'deferido' }).erro); api('acessoExcluir', { token: ger, login: 'prov' }); ok('excluído perde a sessão', api('painel', { token: t }).sair && api('anexo', { token: t, id: 'x' }).sair); }
+  const soAdm = envia({ turmas: [T], sala: 'Sala 1', nome: 'Una' }), dois = envia({ turmas: [T, T2], sala: 'Sala 1', nome: 'Dois' }), vê = t => api('painel', { token: t }).itens.map(o => o.codigo);
+  igual('cada um vê o seu curso', [vê(adm), vê(tea), vê(civ), vê(ger)], [[soAdm, dois], [dois], [], [soAdm, dois]]);
+  ok('conflito com pedido de outro curso aparece', /Sala 1 também é usada por Una/.test(api('painel', { token: tea }).itens[0].conflitos.join())); ok('gerente vê os dois conflitos', api('painel', { token: ger }).itens.every(o => o.conflitos.length === 1));
+  ok('não decide o de outro curso', /outro curso/.test(api('decidir', { token: tea, codigo: soAdm, versao: 1, decisao: 'Deferido' }).erro)); ok('nem quem não tem curso aqui', /outro curso/.test(api('decidir', { token: civ, codigo: dois, versao: 1, decisao: 'Deferido' }).erro));
+  ok('um dos coordenadores basta', api('decidir', { token: tea, codigo: dois, versao: 1, decisao: 'Deferido' }).itens[0].por === 'Pessoa tea'); ok('o segundo é avisado', /mudou/.test(api('decidir', { token: adm, codigo: dois, versao: 1, decisao: 'Indeferido', recado: 'x' }).erro));
+  api('decidir', { token: adm, codigo: soAdm, versao: 1, decisao: 'Deferido' }); ok('não publica o de outro curso', /outro curso/.test(api('publicar', { token: tea, itens: [{ codigo: dois, versao: 2 }, { codigo: soAdm, versao: 2 }] }).erro) && vers(dois) === 2);
+  ok('publica o seu', !api('publicar', { token: tea, itens: [{ codigo: dois, versao: 2 }] }).erro); api('publicar', { token: adm, itens: [{ codigo: soAdm, versao: 2 }] }); ok('não tira do ar o de outro curso', /outro curso/.test(api('retirar', { token: tea, codigo: soAdm }).erro));
+  api('corrigir', { codigo: dois, versao: vers(dois), dados: base({ email: 'p2@x.com', nome: 'Dois', turmas: [T2] }) }); ok('mudança que tira o curso ainda aparece para ele', vê(adm).includes(dois));
+  // conta e edição
+  ok('troca o próprio e-mail', api('minhaConta', { token: civ, email: ' Civ@X.com ' }).conta.email === 'civ@x.com' && api('minhaConta', { token: civ, email: 'ruim' }).erro); ok('gerente põe e-mail', api('minhaConta', { token: ger, email: 'ger@x.com' }).conta.geral);
+  ok('editar mantém a senha', api('acessoSalvar', { token: ger, conta: { login: 'civ', nome: 'Civ Novo', email: 'civ@x.com', cursos: ['engenharia-civil', 'edificacoes'] } }).contas.find(c => c.login === 'civ').cursos.length === 2 && api('painel', { token: civ }).conta.nome === 'Civ Novo');
+  // e-mail da manhã: 04/01/2027 é segunda, 02/01/2027 é sábado
+  const seg = new Date('2027-01-04T10:00:00Z'), sab = new Date('2027-01-02T10:00:00Z'), cx = amb.correio.enviados; cx.length = 0;
+  G.autorizar();
+  { const gt = api('criar_senha_gestor', { senha: 'senha-ifc-1' }).token, C = [['da', 'Técnico em Administração Integrado ao Ensino Médio'], ['dc', 'Bacharelado em Engenharia Civil']]; api('publicar_catalogo', { token: gt, linhas: C.map(x => ({ ref: x[0], docente: 'Docente ' + x[0], curso: x[1], turma: 'T' + x[0], disciplina: 'D' })) });
+    const ontem = new Date(Date.now() - 86400000).toISOString().slice(0, 10), rs = [['da', 1], ['da', 2], ['da', 3], ['dc', 1]].map(x => api('lancar', { tipo: 'falta', ref_docente: x[0], turma: 'T' + x[0], disciplina: 'D', data: ontem, quantidade: x[1], nome: 'Pessoa ' + x.join(''), papel: 'professor' })); ok('quatro lançamentos para o aviso', rs.every(r => r.ok), rs); }
+  cx.length = 0;
+  G.avisoDiario(sab); ok('sábado não manda', cx.length === 0); G.avisoDiario(seg); const de = p => cx.filter(m => m.to === p).map(m => m.body).join('|');
+  igual('um e-mail para cada um', cx.map(m => m.to).sort(), ['adm@x.com', 'civ@x.com', 'ger@x.com', 'tea@x.com']);
+  ok('totais dos dois sites', /3 lançamentos para analisar/.test(de('adm@x.com')) && /1 horário para analisar/.test(de('adm@x.com')) && /gestor\.html/.test(de('adm@x.com')), de('adm@x.com')); ok('teatro só tem monitoria', !/Reposição/.test(de('tea@x.com')) && /1 horário/.test(de('tea@x.com'))); ok('gerente recebe tudo', /4 lançamentos/.test(de('ger@x.com')));
+  cx.length = 0; const inteira = amb.ss.getSheetByName; amb.ss.getSheetByName = function (x) { if (x === 'Lancamentos') throw new Error('defeito'); return inteira.call(this, x); }; G.avisoDiario(seg); amb.ss.getSheetByName = inteira; igual('defeito na reposição não impede', cx.map(m => m.to).sort(), ['adm@x.com', 'ger@x.com', 'tea@x.com']);
+  api('decidir', { token: ger, codigo: dois, versao: vers(dois), decisao: 'Deferido' }); cx.length = 0; G.avisoDiario(seg); ok('deferido lembra de publicar', /1 horário para publicar/.test(de('tea@x.com')), de('tea@x.com')); api('publicar', { token: ger, itens: [{ codigo: dois, versao: vers(dois) }] }); cx.length = 0; G.avisoDiario(seg); ok('sem pendência não manda', !cx.some(m => m.to === 'tea@x.com') && cx.length === 3);
+  G.autorizar(); G.autorizar(); ok('um acionador só, às 7h', amb.acionadores.length === 1 && amb.acionadores[0].hora === 7);
+}
 G.esqueciSenha(); ok('esqueci a senha gera código', amb.props.CODIGO && api('estado').iniciada === false && api('painel', { token: ger }).sair);
 console.log(`${n - ruins} de ${n} testes passaram`); process.exit(ruins ? 1 : 0);
